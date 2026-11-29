@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.buildvenv/
+build/
+dist/
+bin/ffmpeg
+bin/ffprobe
+bin/ffplay
+bin/*.exe
+out/

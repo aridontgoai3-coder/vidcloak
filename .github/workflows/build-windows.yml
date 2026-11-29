@@ -1,0 +1,63 @@
+name: Build VidCloak (Windows)
+
+# Build .exe di runner Windows GitHub (gratis buat public repo).
+# PyInstaller nol bisa cross-compile dari Linux — ini satu-satunya jalur bersih.
+#
+# Cara pakai:
+#   1. push folder ui/ ini ke repo GitHub (public)
+#   2. tab Actions → "Build VidCloak (Windows)" → Run workflow
+#   3. download artifact "VidCloak-windows" → isinya VidCloak.exe
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Download ffmpeg (static build Windows)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          $url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg_tmp
+          $exe = Get-ChildItem -Recurse ffmpeg_tmp -Filter ffmpeg.exe | Select-Object -First 1
+          $probe = Get-ChildItem -Recurse ffmpeg_tmp -Filter ffprobe.exe | Select-Object -First 1
+          $play = Get-ChildItem -Recurse ffmpeg_tmp -Filter ffplay.exe | Select-Object -First 1
+          Copy-Item $exe.FullName bin\ffmpeg.exe
+          Copy-Item $probe.FullName bin\ffprobe.exe
+          Copy-Item $play.FullName bin\ffplay.exe
+          Get-ChildItem bin
+
+      - name: Build with PyInstaller
+        run: pyinstaller --clean --noconfirm vidcloak.spec
+
+      - name: Verify exe exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path dist/VidCloak.exe)) { throw "VidCloak.exe nol ada" }
+          Get-Item dist/VidCloak.exe | Format-List Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VidCloak-windows
+          path: dist/VidCloak.exe
+          retention-days: 30

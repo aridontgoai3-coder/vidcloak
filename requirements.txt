@@ -1,0 +1,7 @@
+# VidCloak UI — dependency runtime (Opsi C: customtkinter, Pillow, numpy; nol ffpyplayer)
+# Semua versi di-pin longgar (>=) biar wheel terbaru kebawa.
+customtkinter>=5.2
+pillow>=10.0
+numpy>=1.26
+# ffpyplayer opsional: kalau ada, tombol play pakai player internal.
+# Kalau nol ada, app otomatis pakai ffplay bundel / player default OS.
