@@ -1,0 +1,66 @@
+name: Build VidCloak (Linux)
+
+# Build binary Linux standalone (ffmpeg static kebundle) di runner Ubuntu.
+# Hasil: dist/VidCloak — portable, jalan di distro Linux x86-64 modern.
+#
+# Pakai: Actions → "Build VidCloak (Linux)" → Run workflow
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System deps (tk)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-tk tk-dev
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Download static ffmpeg (portable)
+        run: |
+          mkdir -p bin
+          curl -sL -o /tmp/ff.tar.xz \
+            "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"
+          tar -xf /tmp/ff.tar.xz -C /tmp
+          D=$(ls -d /tmp/ffmpeg-*-amd64-static | head -1)
+          cp "$D/ffmpeg" bin/ffmpeg
+          cp "$D/ffprobe" bin/ffprobe
+          chmod +x bin/ffmpeg bin/ffprobe
+          ldd bin/ffmpeg 2>&1 | head -2
+          ls -lh bin/
+
+      - name: Build with PyInstaller
+        run: pyinstaller --clean --noconfirm vidcloak.spec
+
+      - name: Verify binary
+        run: |
+          test -f dist/VidCloak || { echo "binary nol ada"; exit 1; }
+          file dist/VidCloak
+          ls -lh dist/
+
+      - name: Package (tar.gz)
+        run: tar -czf VidCloak-linux-x86_64.tar.gz -C dist VidCloak
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VidCloak-linux
+          path: VidCloak-linux-x86_64.tar.gz
+          retention-days: 30

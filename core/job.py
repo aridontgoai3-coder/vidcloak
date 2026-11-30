@@ -54,7 +54,10 @@ class BatchManager:
     def _worker(self, files, platforms, level, out_dir, naming, watermark,
                 verify, save_original):
         try:
+            out_dir = Path(out_dir)
             out_dir.mkdir(parents=True, exist_ok=True)
+            # koersi ke Path: GUI kirim str (path bisa backslash di Windows)
+            files = [Path(f) for f in files]
             for i, f in enumerate(files):
                 for p in platforms:
                     if self._stop.is_set():

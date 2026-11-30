@@ -106,6 +106,10 @@ def transform_one(inp: Path, outp: Path, level: str, platform: str,
     def _log(m):
         if log: log(m)
 
+    # koersi ke Path: nol crash kalau pemanggil kasih str (Windows/macOS path)
+    inp = Path(inp)
+    outp = Path(outp)
+
     watermark = watermark or {}
     wm_crop = int(watermark.get("crop_px", 0) or 0)
     wm_mode = watermark.get("mode", "none")   # none|crop|blur
